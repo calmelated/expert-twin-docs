@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert Twin — Keynote Demo</title>
+    <style>
+        :root {
+            --bg: #0b1220;
+            --slide: #111827;
+            --accent: #38bdf8;
+            --accent2: #818cf8;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --border: #334155;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            font-family: "Segoe UI", system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+        }
+        .deck {
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+        }
+        .slide {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            padding: 1rem 1.25rem 1rem;
+            grid-template-rows: auto 1fr;
+            gap: 0.5rem;
+            background: linear-gradient(145deg, #0b1220 0%, #111827 55%, #0f172a 100%);
+        }
+        .slide.active { display: grid; }
+        .slide-header {
+            flex-shrink: 0;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 0.35rem;
+        }
+        h1 {
+            font-size: clamp(1.2rem, 2.2vw, 1.65rem);
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        h1 span { color: var(--accent); }
+        .tagline {
+            font-size: 0.85rem;
+            color: var(--accent2);
+            font-weight: 500;
+            margin-top: 0.05rem;
+        }
+        .slide-body {
+            display: grid;
+            grid-template-columns: minmax(200px, 22%) 1fr;
+            gap: 0.85rem;
+            min-height: 0;
+            align-items: stretch;
+            overflow: hidden;
+        }
+        .slide-body.single { grid-template-columns: 1fr; }
+        .text-col {
+            overflow-y: auto;
+            font-size: 0.82rem;
+        }
+        ul.bullets, ol.bullets {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        ul.bullets li, ol.bullets li {
+            font-size: clamp(0.72rem, 1vw, 0.88rem);
+            line-height: 1.3;
+            padding-left: 1rem;
+            position: relative;
+        }
+        ul.bullets li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.55em;
+            width: 0.45rem;
+            height: 0.45rem;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+        .note {
+            margin-top: 0.5rem;
+            font-size: 0.72rem;
+            color: var(--muted);
+            font-style: italic;
+        }
+        .imgs {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            min-height: 0;
+            height: 100%;
+            justify-content: center;
+        }
+        .imgs figure {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            flex: 1 1 0;
+            margin: 0;
+        }
+        .imgs.row {
+            flex-direction: row;
+            flex-wrap: nowrap;
+            gap: 0.45rem;
+            align-items: stretch;
+        }
+        .imgs img {
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            max-height: calc(100vh - 5rem);
+            height: 100%;
+            object-fit: contain;
+            object-position: center center;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: #000;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+            cursor: zoom-in;
+        }
+        .imgs.row figure { flex: 1 1 0; }
+        .imgs.three {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1.25fr 1fr;
+            gap: 0.4rem;
+        }
+        .imgs.three figure:first-child { grid-column: 1 / -1; }
+        .imgs.three img { max-height: 100%; height: 100%; }
+        .imgs.four {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 0.4rem;
+        }
+        .imgs.four img {
+            max-height: calc((100vh - 5.5rem) / 2);
+            height: 100%;
+        }
+        figcaption {
+            font-size: 0.58rem;
+            color: var(--muted);
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 500;
+            background: rgba(0,0,0,0.94);
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            cursor: zoom-out;
+        }
+        .lightbox.open { display: flex; }
+        .lightbox img {
+            max-width: 98vw;
+            max-height: 96vh;
+            object-fit: contain;
+            border-radius: 8px;
+            cursor: default;
+        }
+        .lightbox-cap {
+            position: absolute;
+            bottom: 1rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .arch {
+            margin-top: 0.75rem;
+            padding: 0.75rem 1rem;
+            background: rgba(56,189,248,0.08);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+        .arch strong { color: var(--accent); }
+        table.mini {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.68rem;
+            margin-top: 0.35rem;
+        }
+        table.mini th, table.mini td {
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.5rem;
+            text-align: left;
+        }
+        table.mini th { background: #1e293b; color: var(--accent); }
+        .layers {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+        .layer-card {
+            background: #1e293b;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+        .layer-card .lvl {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent);
+        }
+        .layer-card h3 { font-size: 0.85rem; margin: 0.25rem 0; }
+        .layer-card p { font-size: 0.72rem; color: var(--muted); }
+        .checklist {
+            columns: 2;
+            column-gap: 1.5rem;
+            font-size: 0.78rem;
+            color: var(--muted);
+            list-style: none;
+        }
+        .checklist li { margin-bottom: 0.35rem; padding-left: 1.2rem; position: relative; }
+        .checklist li::before { content: "☐"; position: absolute; left: 0; color: var(--accent); }
+        .summary-demo-body {
+            margin-top: 0.75rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+        @media (max-width: 900px) {
+            .summary-demo-body { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 900px) {
+            .slide { padding: 1.25rem 1rem 1.5rem; }
+            .slide-body { grid-template-columns: 1fr; }
+            .layers { grid-template-columns: 1fr; }
+            .checklist { columns: 1; }
+        }
+        @media print {
+            .slide {
+                display: grid !important;
+                page-break-after: always;
+                height: auto;
+                min-height: 100vh;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+    <!-- Page 1 -->
+    <section class="slide active" data-index="0">
+        <div class="slide-header">
+            <div>
+                <h1>Expert <span>Twin</span></h1>
+                <p class="tagline">Manufacturing diagnostic platform — SSH + AI + assets</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>SSH to DUT and BMC from the browser</li>
+                    <li>AI-assisted analysis via LLM Diagnose API</li>
+                    <li>Pre-built Command Lists and AutoTest SOPs</li>
+                    <li>Autonomous multi-step reasoning for complex FA</li>
+                </ul>
+                <div class="arch">
+                    <strong>Demo URLs:</strong> <code>/dut</code> (Expert Twin) · <code>/</code> (Log Analysis Deep Agent)<br>
+                    <strong>Evolution:</strong> ad-hoc commands → standardized assets → autonomous AI
+                </div>
+            </div>
+            <div class="imgs">
+                <figure>
+                    <img src="console_ouput_analyze_btn_notebook_btn.jpg" alt="Expert Twin main UI">
+                    <figcaption>Main console — click to zoom</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 2 -->
+    <section class="slide" data-index="1">
+        <div class="slide-header">
+            <div>
+                <h1>Command <span>Picker</span></h1>
+                <p class="tagline">Platform-aware one-click diagnostic commands</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>Admin maintains per-platform command libraries</li>
+                    <li>Picker filters by SSH profile os_type automatically</li>
+                    <li>Tabs: Platform, Special, System Binaries, Frequency</li>
+                    <li>Switch BMC profile — IPMI commands appear instantly</li>
+                </ul>
+                <table class="mini">
+                    <tr><th>Tab</th><th>Use</th></tr>
+                    <tr><td>Platform</td><td>Admin + system diag command library</td></tr>
+                    <tr><td>Special</td><td>/log-parser, /fget, /fview built-ins</td></tr>
+                </table>
+            </div>
+            <div class="imgs row">
+                <figure>
+                    <img src="choose%20a%20command.jpg" alt="Command Picker modal">
+                    <figcaption>Command Picker</figcaption>
+                </figure>
+                <figure>
+                    <img src="command_list_manager.jpg" alt="Admin Command List manager">
+                    <figcaption>Command List admin</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 3 -->
+    <section class="slide" data-index="2">
+        <div class="slide-header">
+            <div>
+                <h1>AutoTest <span>Profiles</span></h1>
+                <p class="tagline">Repeatable multi-step SOP — one Run, one report</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>Each profile: name, platform, up to ten steps</li>
+                    <li>Dock → AutoTest tab → filter by platform → Run</li>
+                    <li>Batch execute commands then Synthesize with AI</li>
+                    <li>Autonomous mode injects matching SOP profiles</li>
+                </ul>
+                <table class="mini">
+                    <tr><th></th><th>Command List</th><th>AutoTest</th></tr>
+                    <tr><td>Trigger</td><td>Picker single command</td><td>Run full profile</td></tr>
+                    <tr><td>Scope</td><td>One command</td><td>Multi-step SOP batch</td></tr>
+                </table>
+            </div>
+            <div class="imgs row">
+                <figure>
+                    <img src="autoTest%20list%20scripts.jpg" alt="AutoTest profile list">
+                    <figcaption>AutoTest profiles</figcaption>
+                </figure>
+                <figure>
+                    <img src="add_auto_test_profile.jpg" alt="Create AutoTest profile">
+                    <figcaption>Edit profile steps</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 4 -->
+    <section class="slide" data-index="3">
+        <div class="slide-header">
+            <div>
+                <h1>Autonomous <span>Diagnose</span></h1>
+                <p class="tagline">Symptom in → multi-round AI reasoning → conclusion</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>Enter symptom → Start → intent clarification optional</li>
+                    <li>Step 0 platform discovery injects command catalog</li>
+                    <li>Loop: Thought → command → DUT output → next step</li>
+                    <li>Blacklist blocks rm, mkfs, reboot; Save as AutoTest</li>
+                </ul>
+                <p class="note">Keynote core demo — 2–3 steps is enough for live show</p>
+            </div>
+            <div class="imgs three">
+                <figure>
+                    <img src="start_autonomous_diagnostic.jpg" alt="Autonomous steps in terminal">
+                    <figcaption>Thought → command → output</figcaption>
+                </figure>
+                <figure>
+                    <img src="fill_in_auto_diagnostic.jpg" alt="Start autonomous diagnostic">
+                    <figcaption>Symptom input dialog</figcaption>
+                </figure>
+                <figure>
+                    <img src="audo_diag_result_modal.jpg" alt="Diagnostic result modal">
+                    <figcaption>Result and conclusion</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 5 -->
+    <section class="slide" data-index="4">
+        <div class="slide-header">
+            <div>
+                <h1><span>/log-parser</span></h1>
+                <p class="tagline">DUT path or HTTP URL → Deep Agent log pipeline</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>Run from DUT terminal — no manual download needed</li>
+                    <li>Local path: SFTP staging with progress bar</li>
+                    <li>HTTPS URL: opens Log Analysis with autorun</li>
+                    <li>Deep Agent: parse, repair SOP, troubleshoot skills</li>
+                </ul>
+                <p class="note">Picker → Special → /log-parser &lt;path_or_url&gt;</p>
+            </div>
+            <div class="imgs three">
+                <figure>
+                    <img src="log_analysis_agent_page_http_url.jpg" alt="Log Analysis Deep Agent">
+                    <figcaption>Deep Agent report</figcaption>
+                </figure>
+                <figure>
+                    <img src="command_log_parser.jpg" alt="/log-parser command">
+                    <figcaption>/log-parser command</figcaption>
+                </figure>
+                <figure>
+                    <img src="log_parser_http_url.jpg" alt="/log-parser HTTP URL">
+                    <figcaption>HTTP URL flow</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 6 -->
+    <section class="slide" data-index="5">
+        <div class="slide-header">
+            <div>
+                <h1>Admin <span>Governance</span></h1>
+                <p class="tagline">RBAC, safety policy, audit — config ZIP export</p>
+            </div>
+        </div>
+        <div class="slide-body">
+            <div class="text-col">
+                <ul class="bullets">
+                    <li>Users CRUD: admin, user, guest; prefix allowlists</li>
+                    <li>Restricted Commands: deny, warn, or admin silent</li>
+                    <li>Audit log by user and date — export CSV</li>
+                    <li>Export Import ZIP — replicate config to new fabs</li>
+                </ul>
+            </div>
+            <div class="imgs four">
+                <figure>
+                    <img src="admin%20config%20dropmemu.jpg" alt="Admin menu">
+                    <figcaption>Admin menu</figcaption>
+                </figure>
+                <figure>
+                    <img src="user_management.jpg" alt="User management">
+                    <figcaption>Users</figcaption>
+                </figure>
+                <figure>
+                    <img src="restricted%20commands%20policy.jpg" alt="Restricted commands">
+                    <figcaption>Restricted cmds</figcaption>
+                </figure>
+                <figure>
+                    <img src="llm%20configurations.jpg" alt="LLM configuration">
+                    <figcaption>LLM config</figcaption>
+                </figure>
+            </div>
+        </div>
+    </section>
+
+    <!-- Page 7 — Summary & Demo -->
+    <section class="slide" data-index="6">
+        <div class="slide-header">
+            <div>
+                <h1>Summary <span>&amp; Demo</span></h1>
+                <p class="tagline">Three layers · 12–15 min live story · one platform</p>
+            </div>
+        </div>
+        <div class="slide-body single">
+            <div class="layers">
+                <div class="layer-card">
+                    <div class="lvl">L1</div>
+                    <h3>Standardize</h3>
+                    <p>Command Picker + Command List</p>
+                </div>
+                <div class="layer-card">
+                    <div class="lvl">L2</div>
+                    <h3>Automate</h3>
+                    <p>AutoTest Profiles — repeatable SOP</p>
+                </div>
+                <div class="layer-card">
+                    <div class="lvl">L3</div>
+                    <h3>Intelligent</h3>
+                    <p>Autonomous + /log-parser + skills</p>
+                </div>
+            </div>
+            <div class="summary-demo-body">
+                <ol class="bullets">
+                    <li><span style="color:var(--accent);font-weight:700;">1.</span> Admin: Command Lists + AutoTest profiles ready</li>
+                    <li><span style="color:var(--accent);font-weight:700;">2.</span> Connect DUT → Picker → one standard command</li>
+                    <li><span style="color:var(--accent);font-weight:700;">3.</span> AutoTest Run → Synthesize report</li>
+                    <li><span style="color:var(--accent);font-weight:700;">4.</span> Autonomous symptom → 2–3 reasoning rounds</li>
+                    <li><span style="color:var(--accent);font-weight:700;">5.</span> /log-parser URL → Deep Agent SOP report</li>
+                    <li><span style="color:var(--accent);font-weight:700;">6.</span> Admin Export ZIP → replicate across fabs</li>
+                </ol>
+                <ul class="bullets">
+                    <li>Platform-aware: commands, AutoTest, AI share os_type</li>
+                    <li>Capture knowledge: Autonomous success → Save as AutoTest</li>
+                    <li>Live SSH + manufacturing logs — RBAC, audit, config ZIP</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="">
+    <p class="lightbox-cap" id="lightbox-cap"></p>
+</div>
+
+<script>
+(function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCap = document.getElementById('lightbox-cap');
+
+    function show(i) {
+        idx = Math.max(0, Math.min(slides.length - 1, i));
+        slides.forEach((s, n) => s.classList.toggle('active', n === idx));
+    }
+
+    function openLightbox(img) {
+        lightboxImg.src = img.src;
+        lightboxImg.alt = img.alt || '';
+        const cap = img.closest('figure')?.querySelector('figcaption');
+        lightboxCap.textContent = cap ? cap.textContent : (img.alt || '');
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        lightboxImg.src = '';
+    }
+
+    document.querySelectorAll('.imgs img').forEach((img) => {
+        img.addEventListener('click', (e) => {
+            e.stopPropagation();
+            openLightbox(img);
+        });
+    });
+    lightbox.addEventListener('click', closeLightbox);
+
+    document.addEventListener('keydown', (e) => {
+        if (lightbox.classList.contains('open')) {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeLightbox();
+            }
+            return;
+        }
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+            e.preventDefault();
+            if (idx < slides.length - 1) show(idx + 1);
+        }
+        if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            e.preventDefault();
+            if (idx > 0) show(idx - 1);
+        }
+        if (e.key === 'Home') show(0);
+        if (e.key === 'End') show(slides.length - 1);
+    });
+
+    show(0);
+})();
+</script>
+</body>
+</html>

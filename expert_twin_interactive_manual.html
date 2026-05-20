@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expert Twin — Interactive Manual v2.0</title>
+    <style>
+        :root {
+            --primary: #1d4ed8;
+            --primary-dark: #1e3a8a;
+            --accent: #0ea5e9;
+            --bg: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-card: #ffffff;
+            --text: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --sidebar-w: 280px;
+            --tag-op: #dbeafe;
+            --tag-op-text: #1d4ed8;
+            --tag-user: #fef9c3;
+            --tag-user-text: #a16207;
+            --tag-admin: #fee2e2;
+            --tag-admin-text: #b91c1c;
+        }
+        * { box-sizing: border-box; }
+        html {
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+            line-height: 1.65;
+            color: var(--text);
+            background: #f1f5f9;
+            overflow-x: hidden;
+            max-width: 100vw;
+        }
+        img, video, svg {
+            max-width: 100%;
+            height: auto;
+        }
+        /* Layout */
+        .app {
+            display: grid;
+            grid-template-columns: var(--sidebar-w) 1fr;
+            min-height: 100vh;
+        }
+        @media (max-width: 900px) {
+            .app { grid-template-columns: 1fr; }
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                bottom: 0;
+                z-index: 200;
+                transition: left 0.25s;
+                width: min(300px, 85vw);
+            }
+            .sidebar.open { left: 0; }
+            .overlay {
+                display: none;
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 150;
+            }
+            .overlay.show { display: block; }
+            .menu-toggle { display: flex !important; }
+        }
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg);
+            color: #e2e8f0;
+            overflow-y: auto;
+            border-right: 1px solid #334155;
+        }
+        .sidebar-brand {
+            padding: 1.25rem 1rem;
+            border-bottom: 1px solid #334155;
+            background: var(--primary-dark);
+        }
+        .sidebar-brand h1 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+        }
+        .sidebar-brand p {
+            margin: 0.35rem 0 0;
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+        .search-wrap {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #334155;
+        }
+        .search-wrap input {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #475569;
+            border-radius: 0.375rem;
+            background: #0f172a;
+            color: #f1f5f9;
+            font-size: 0.875rem;
+        }
+        .search-wrap input::placeholder { color: #64748b; }
+        .nav-group {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #334155;
+        }
+        .nav-group-title {
+            padding: 0.5rem 1rem 0.25rem;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .nav-link {
+            display: block;
+            padding: 0.45rem 1rem 0.45rem 1.25rem;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.8125rem;
+            border-left: 3px solid transparent;
+            transition: all 0.15s;
+        }
+        .nav-link:hover {
+            background: #334155;
+            color: #fff;
+        }
+        .nav-link.active {
+            background: #1e3a8a;
+            color: #fff;
+            border-left-color: var(--accent);
+        }
+        .nav-link.hidden { display: none; }
+        /* Main */
+        .main {
+            min-width: 0;
+            max-width: 100%;
+            overflow-x: hidden;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .menu-toggle {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            background: #fff;
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+        .topbar h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .topbar .page-label {
+            color: var(--primary);
+            font-weight: 700;
+        }
+        .role-pills { margin-left: auto; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+        .pill {
+            font-size: 0.65rem;
+            font-weight: 700;
+            padding: 0.2rem 0.5rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .pill-op { background: var(--tag-op); color: var(--tag-op-text); }
+        .pill-user { background: var(--tag-user); color: var(--tag-user-text); }
+        .pill-admin { background: var(--tag-admin); color: var(--tag-admin-text); }
+        .content {
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            overflow-x: hidden;
+        }
+        /* Sections */
+        .page-section {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+        .page-section.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card {
+            background: var(--bg-card);
+            border-radius: 0.75rem;
+            padding: 1.75rem;
+            margin-bottom: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .card h2 {
+            margin: 0 0 0.5rem;
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+        .card h3 {
+            margin: 1.25rem 0 0.5rem;
+            font-size: 1.05rem;
+            color: var(--text);
+        }
+        .page-badge {
+            display: inline-block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: var(--primary);
+            color: #fff;
+            padding: 0.2rem 0.6rem;
+            border-radius: 0.25rem;
+            margin-bottom: 0.75rem;
+        }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin: 1rem 0;
+        }
+        .meta-item {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+        }
+        .meta-item strong {
+            display: block;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 0.25rem;
+        }
+        ul, ol { margin: 0.5rem 0; padding-left: 1.35rem; }
+        li { margin: 0.35rem 0; }
+        table {
+            width: 100%;
+            max-width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+            margin: 1rem 0;
+            table-layout: auto;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 0.6rem 0.75rem;
+            text-align: left;
+        }
+        th { background: #f1f5f9; font-weight: 600; }
+        .figure {
+            margin: 1.25rem 0;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            background: #f8fafc;
+            -webkit-overflow-scrolling: touch;
+        }
+        .figure img {
+            display: block;
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            max-height: min(520px, 75vh);
+            margin: 0 auto;
+            object-fit: contain;
+            object-position: top center;
+            background: #0f172a;
+        }
+        .figure figcaption {
+            padding: 0.5rem 0.75rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            word-break: break-all;
+        }
+        @media (max-width: 900px) {
+            .content { padding: 1rem; }
+            .card { padding: 1.25rem; }
+            .figure img { max-height: min(400px, 60vh); }
+        }
+        .objective {
+            background: #eff6ff;
+            border-left: 4px solid var(--primary);
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        .objective strong { color: var(--primary); }
+        .tip {
+            background: #fff7ed;
+            border-left: 4px solid var(--warning);
+            padding: 0.75rem 1rem;
+            margin: 1rem 0;
+            border-radius: 0 0.5rem 0.5rem 0;
+            font-size: 0.9rem;
+        }
+        .steps {
+            counter-reset: step;
+            list-style: none;
+            padding: 0;
+        }
+        .steps li {
+            counter-increment: step;
+            position: relative;
+            padding-left: 2.5rem;
+            margin: 0.75rem 0;
+        }
+        .steps li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            width: 1.75rem;
+            height: 1.75rem;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 50%;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* Cover */
+        .cover {
+            text-align: center;
+            padding: 3rem 2rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--accent) 100%);
+            color: #fff;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .cover h1 {
+            margin: 0 0 0.5rem;
+            font-size: 2rem;
+            font-weight: 800;
+        }
+        .cover .subtitle { opacity: 0.9; font-size: 1.1rem; margin-bottom: 1.5rem; }
+        .cover .version {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 0.35rem 1rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+        }
+        /* Accordion FAQ */
+        .accordion-item {
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            overflow: hidden;
+        }
+        .accordion-head {
+            width: 100%;
+            text-align: left;
+            padding: 0.85rem 1rem;
+            background: #f8fafc;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+        .accordion-head:hover { background: #f1f5f9; }
+        .accordion-head::after { content: "+"; font-size: 1.2rem; color: var(--text-muted); }
+        .accordion-item.open .accordion-head::after { content: "−"; }
+        .accordion-body {
+            display: none;
+            padding: 0 1rem 1rem;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        .accordion-item.open .accordion-body { display: block; }
+        /* TOC grid */
+        .toc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 0.75rem;
+        }
+        .toc-card {
+            display: block;
+            padding: 1rem;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.15s;
+        }
+        .toc-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 2px 8px rgba(29,78,216,0.12);
+        }
+        .toc-card strong { color: var(--primary); font-size: 0.8rem; }
+        .toc-card span { display: block; margin-top: 0.25rem; font-size: 0.85rem; }
+        code {
+            background: #f1f5f9;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.25rem;
+            font-size: 0.85em;
+        }
+        .footer {
+            text-align: center;
+            padding: 2rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay" aria-hidden="true"></div>
+    <div class="app">
+        <aside class="sidebar" id="sidebar" aria-label="Manual navigation">
+            <div class="sidebar-brand">
+                <h1>Expert Twin</h1>
+                <p>Interactive Manual v2.0 · QA Guide</p>
+            </div>
+            <div class="search-wrap">
+                <input type="search" id="navSearch" placeholder="Search pages & units…" aria-label="Search manual">
+            </div>
+            <nav id="navMenu">
+                <div class="nav-group">
+                    <div class="nav-group-title">Start</div>
+                    <a href="#cover" class="nav-link active" data-page="cover">Cover</a>
+                    <a href="#toc" class="nav-link" data-page="toc">Table of Contents</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Introduction (P.3–7)</div>
+                    <a href="#intro" class="nav-link" data-page="intro">Product &amp; Roles</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Units 01–08 (P.8–15)</div>
+                    <a href="#unit01" class="nav-link" data-page="unit01">01 Main Screen</a>
+                    <a href="#unit02" class="nav-link" data-page="unit02">02 DUT Connection</a>
+                    <a href="#unit03" class="nav-link" data-page="unit03">03 Command Picker</a>
+                    <a href="#unit04" class="nav-link" data-page="unit04">04 Autocomplete</a>
+                    <a href="#unit05" class="nav-link" data-page="unit05">05 Analyze &amp; Notebook</a>
+                    <a href="#unit06" class="nav-link" data-page="unit06">06 Synthesize</a>
+                    <a href="#unit07" class="nav-link" data-page="unit07">07 Auto Test</a>
+                    <a href="#unit08" class="nav-link" data-page="unit08">08 Send to AI</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">AI Diagnostic (P.16–19)</div>
+                    <a href="#unit09" class="nav-link" data-page="unit09">09 Start Auto Diag</a>
+                    <a href="#unit10" class="nav-link" data-page="unit10">10 Execution</a>
+                    <a href="#unit11" class="nav-link" data-page="unit11">11 Result &amp; Prompt</a>
+                    <a href="#unit13" class="nav-link" data-page="unit13">13 Diagnostic Flow</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Files &amp; Logs (P.20–21)</div>
+                    <a href="#unit14" class="nav-link" data-page="unit14">14–15 fget / fput</a>
+                    <a href="#unit16" class="nav-link" data-page="unit16">16–18 Logs</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">User &amp; Admin (P.22–28)</div>
+                    <a href="#unit19" class="nav-link" data-page="unit19">19–21 User Settings</a>
+                    <a href="#unit22" class="nav-link" data-page="unit22">22–24 Admin DUT</a>
+                    <a href="#unit25" class="nav-link" data-page="unit25">25–27 LLM &amp; Audit</a>
+                    <a href="#unit28" class="nav-link" data-page="unit28">28 Restricted Cmds</a>
+                </div>
+                <div class="nav-group">
+                    <div class="nav-group-title">Appendix (P.29–30)</div>
+                    <a href="#e2e" class="nav-link" data-page="e2e">E2E Scenarios</a>
+                    <a href="#matrix" class="nav-link" data-page="matrix">Test Matrix &amp; FAQ</a>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+                <h2><span class="page-label" id="topbarTitle">Cover</span></h2>
+                <div class="role-pills" id="rolePills"></div>
+            </header>
+
+            <div class="content">
+                <!-- PAGE 1 COVER -->
+                <section id="cover" class="page-section active" data-title="Cover">
+                    <div class="cover">
+                        <h1>Expert Twin SSH + AI</h1>
+                        <p class="subtitle">Expert Twin — First-Time User Manual</p>
+                        <span class="version">v2.0 Complete 30-Page Edition</span>
+                    </div>
+                    <div class="card">
+                        <span class="page-badge">PAGE 1</span>
+                        <div class="meta-grid">
+                            <div class="meta-item"><strong>Document Type</strong>Operations Manual / QA Testing Guide / LLM Knowledge Base</div>
+                            <div class="meta-item"><strong>Product</strong>Expert Twin SSH + AI</div>
+                            <div class="meta-item"><strong>Audience</strong>QA personnel, line operators, TE/FA engineers</div>
+                            <div class="meta-item"><strong>Testing Focus</strong>Manual interface testing</div>
+                        </div>
+                        <p>This interactive handbook maps to the full 30-page documentation. Use the sidebar to jump to any unit. Screenshots are stored alongside this HTML file.</p>
+                        <p><strong>Roles:</strong> <span class="pill pill-op">OP Guest</span> local data · <span class="pill pill-user">User TE/FA</span> server data · <span class="pill pill-admin">Admin</span> full system control</p>
+                    </div>
+                </section>
+
+                <!-- PAGE 2 TOC -->
+                <section id="toc" class="page-section" data-title="Table of Contents">
+                    <div class="card">
+                        <span class="page-badge">PAGE 2</span>
+                        <h2>Table of Contents</h2>
+                        <div class="toc-grid" id="tocGrid"></div>
+                    </div>
+                </section>
+
+                <!-- PAGES 3-7 INTRO -->
+                <section id="intro" class="page-section" data-title="Introduction" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGES 3–7</span>
+                        <h2>Introduction, Setup &amp; Roles</h2>
+                        <h3>What is Expert Twin?</h3>
+                        <p>Expert Twin is a <strong>web-integrated platform</strong> combining an SSH terminal with AI diagnostics, designed for manufacturing testing and hardware debugging. QA staff can connect to DUTs, run platform-specific commands, capture output in a Notebook, and leverage AI for analysis and autonomous troubleshooting.</p>
+                        <h3>System Requirements</h3>
+                        <table>
+                            <tr><th>Item</th><th>Minimum</th><th>Recommended</th></tr>
+                            <tr><td>Browser</td><td>Chrome 100+, Edge 100+</td><td>Latest Chrome</td></tr>
+                            <tr><td>Resolution</td><td>1366×768</td><td>1920×1080</td></tr>
+                            <tr><td>Network</td><td>Access to server &amp; DUT subnet</td><td>Wired, low latency</td></tr>
+                        </table>
+                        <h3>Roles &amp; Data Storage</h3>
+                        <table>
+                            <tr><th>Role</th><th>Login</th><th>Data Location</th><th>Key Capabilities</th></tr>
+                            <tr><td><span class="pill pill-op">OP</span></td><td>Guest (no password)</td><td>Browser LocalStorage</td><td>Connect DUT, Picker, Run Auto Test, Auto Diag</td></tr>
+                            <tr><td><span class="pill pill-user">User</span></td><td>Account required</td><td>Server (per account)</td><td>+ Auto Test config, Command List CSV, password change</td></tr>
+                            <tr><td><span class="pill pill-admin">Admin</span></td><td>Account required</td><td>Server + global config</td><td>+ DUT profiles, Jump Host, LLM, Audit, policies</td></tr>
+                        </table>
+                        <h3>Platforms</h3>
+                        <p>Examples: <code>META_GB200_CT</code> (Compute Tray), <code>META_GB200_BMC</code>, <code>META_GB300_CT</code>, <code>MSFT_VR200_BMC</code>. The <strong>Profile platform must match actual hardware</strong> or the Command Picker will show the wrong command set.</p>
+                        <div class="tip"><strong>Smoke test (5 min):</strong> Open URL → connect DUT (green dot) → run <code>ls</code> → open Commands → double-click one command → To Notebook → verify item appears.</div>
+                    </div>
+                </section>
+
+                <!-- UNIT 01 -->
+                <section id="unit01" class="page-section" data-title="Unit 01" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 8 · UNIT 01</span>
+                        <h2>Main Screen Overview</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Identify the five main areas of the UI and understand each bottom-button function.</div>
+                        <figure>
+                            <img src="console_ouput_analyze_btn_notebook_btn.jpg" alt="Main screen with terminal, profiles, and action buttons">
+                            <figcaption>console_ouput_analyze_btn_notebook_btn.jpg</figcaption>
+                        </figure>
+                        <table>
+                            <tr><th>Area</th><th>Description</th></tr>
+                            <tr><td>Left Profiles</td><td>DUT list; <strong>green dot</strong> = connected</td></tr>
+                            <tr><td>Session tabs</td><td>Switch between multiple open DUT sessions</td></tr>
+                            <tr><td>Terminal</td><td>Command output; <strong>Analyze</strong> / <strong>To Notebook</strong> under each block</td></tr>
+                            <tr><td>Input + buttons</td><td><strong>Send</strong>, <strong>Commands</strong>, <strong>AutoTest</strong>, <strong>Notebook</strong>, <strong>Clear</strong></td></tr>
+                            <tr><td>Account (top-right)</td><td>Shows <code>guest</code> or username + role</td></tr>
+                        </table>
+                        <div class="tip"><strong>Troubleshooting:</strong> If Profiles is empty, ask Admin to add a shared DUT Profile.</div>
+                    </div>
+                </section>
+
+                <!-- UNIT 02 -->
+                <section id="unit02" class="page-section" data-title="Unit 02" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 9 · UNIT 02</span>
+                        <h2>DUT Connection and Disconnection</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Connect to a designated DUT and disconnect correctly.</div>
+                        <figure>
+                            <img src="dut_profile_dropdown_meneu.jpg" alt="DUT profile menu with disconnect option">
+                            <figcaption>dut_profile_dropdown_meneu.jpg</figcaption>
+                        </figure>
+                        <h3>Connect</h3>
+                        <ol class="steps">
+                            <li>Click the device name in the left <strong>Profiles</strong> list.</li>
+                            <li>Wait for <code>Session opened</code> or a shell prompt in the terminal.</li>
+                            <li>Confirm the <strong>green dot</strong> next to the device name.</li>
+                            <li>Run <code>ls</code> + <strong>Send</strong> to verify output.</li>
+                        </ol>
+                        <h3>Disconnect</h3>
+                        <ol class="steps">
+                            <li>Click <strong>⋮</strong> on the connected device.</li>
+                            <li>Select <strong>Disconnect</strong> (red power icon).</li>
+                            <li>Green dot turns gray; new commands should not run.</li>
+                        </ol>
+                        <p>Guest users cannot <strong>Edit</strong> or <strong>Remove</strong> profiles (Admin only).</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 03 -->
+                <section id="unit03" class="page-section" data-title="Unit 03" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 10 · UNIT 03</span>
+                        <h2>Command Picker</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Open the picker, search commands, and double-click to execute.</div>
+                        <figure>
+                            <img src="choose a command.jpg" alt="Choose a command modal">
+                            <figcaption>choose a command.jpg</figcaption>
+                        </figure>
+                        <ol class="steps">
+                            <li>Ensure DUT is connected (green dot).</li>
+                            <li>Click bottom <strong>Commands</strong>.</li>
+                            <li>Search (e.g. <code>pcie</code>, <code>error</code>) or browse <strong>System</strong> / <strong>Frequent &amp; Suggested</strong>.</li>
+                            <li><strong>Double-click</strong> a command to execute.</li>
+                        </ol>
+                        <table>
+                            <tr><th>Category</th><th>Examples</th></tr>
+                            <tr><td>FILE OPS</td><td><code>/fview</code>, <code>/fedit</code></td></tr>
+                            <tr><td>FILE TRANSFER</td><td><code>/fget</code>, <code>/fput</code></td></tr>
+                            <tr><td>ANALYSIS</td><td><code>/log-parser</code></td></tr>
+                            <tr><td>IPMI / BMC</td><td>Platform-specific BMC commands</td></tr>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- UNIT 04 -->
+                <section id="unit04" class="page-section" data-title="Unit 04" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 11 · UNIT 04</span>
+                        <h2>Command Autocomplete</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Use autocomplete to fill complex commands from the Command List.</div>
+                        <figure>
+                            <img src="command autocomplete.jpg" alt="Command autocomplete suggestions">
+                            <figcaption>command autocomplete.jpg</figcaption>
+                        </figure>
+                        <ol class="steps">
+                            <li>Type the first characters (e.g. <code>lspci</code>).</li>
+                            <li>Select a suggestion from the popup (command + description).</li>
+                            <li>Replace any <code>&lt;placeholder&gt;</code> manually (e.g. <code>&lt;device_bdf&gt;</code>).</li>
+                            <li>Click <strong>Send</strong>.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- UNIT 05 -->
+                <section id="unit05" class="page-section" data-title="Unit 05" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 12 · UNIT 05</span>
+                        <h2>Output Analysis — Analyze &amp; To Notebook</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Differentiate <strong>Analyze</strong> (immediate AI) vs <strong>To Notebook</strong> (save only).</div>
+                        <figure>
+                            <img src="analyze_btn_notebook_btn.jpg" alt="Analyze and To Notebook buttons">
+                            <figcaption>analyze_btn_notebook_btn.jpg</figcaption>
+                        </figure>
+                        <table>
+                            <tr><th>Button</th><th>Action</th><th>Notebook tag</th></tr>
+                            <tr><td><strong>To Notebook</strong></td><td>Save command + output only</td><td>SELECTION (blue)</td></tr>
+                            <tr><td><strong>Analyze</strong></td><td>Send block to LLM, save with AI text</td><td>SELECTION + AI content</td></tr>
+                        </table>
+                        <p>Buttons appear only under a completed command output block (not after Clear alone).</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 06 -->
+                <section id="unit06" class="page-section" data-title="Unit 06" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 13 · UNIT 06</span>
+                        <h2>Notebook &amp; Synthesize</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Merge multiple items with <strong>Synthesize</strong> (bottom Analyze on selected items).</div>
+                        <figure>
+                            <img src="notebook_list.jpg" alt="Notebook list with AUTOTEST and SYNTHESIS items">
+                            <figcaption>notebook_list.jpg</figcaption>
+                        </figure>
+                        <table>
+                            <tr><th>Type</th><th>Color</th><th>Source</th></tr>
+                            <tr><td>SELECTION</td><td>Blue</td><td>To Notebook</td></tr>
+                            <tr><td>AUTOTEST</td><td>Orange</td><td>Auto Test / Autonomous Diagnostic</td></tr>
+                            <tr><td>SYNTHESIS</td><td>Purple</td><td>Multi-item merge AI</td></tr>
+                        </table>
+                        <ol class="steps">
+                            <li>Select 2+ items with checkboxes (or SELECT ALL).</li>
+                            <li>Click bottom blue <strong>Analyze</strong>.</li>
+                            <li>Confirm prompt if shown → <strong>Send to AI</strong>.</li>
+                            <li>Verify new <strong>SYNTHESIS</strong> entry.</li>
+                        </ol>
+                        <div class="tip"><strong>OP (Guest):</strong> Notebook is in LocalStorage — clearing browser data removes it. User accounts store on server.</div>
+                    </div>
+                </section>
+
+                <!-- UNIT 07 -->
+                <section id="unit07" class="page-section" data-title="Unit 07" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 14 · UNIT 07</span>
+                        <h2>Auto Test Execution</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Select the correct Platform and run predefined scripts (OP: Run only).</div>
+                        <figure>
+                            <img src="autoTest list scripts.jpg" alt="Auto Test script list">
+                            <figcaption>autoTest list scripts.jpg</figcaption>
+                        </figure>
+                        <ol class="steps">
+                            <li>Connect DUT → open <strong>Auto Test</strong> tab.</li>
+                            <li>Select matching <strong>Platform</strong> (e.g. <code>META_GB200_CT</code>).</li>
+                            <li>Click <strong>Run</strong> on a script (e.g. "Check BMC FW").</li>
+                            <li>Watch terminal steps; check Notebook for AUTOTEST entry.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- UNIT 08 -->
+                <section id="unit08" class="page-section" data-title="Unit 08" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 15 · UNIT 08</span>
+                        <h2>Send to AI — Prompt Confirmation</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Verify GOAL, COMMAND OUTPUT, and Model before sending.</div>
+                        <figure>
+                            <img src="send_to_ai_confirm_modal.jpg" alt="Confirm Prompt modal">
+                            <figcaption>send_to_ai_confirm_modal.jpg</figcaption>
+                        </figure>
+                        <p>In <strong>Auto Test mode</strong>, AI compares each step: actual output must <em>contain</em> the expected substring (or regex). Review exit codes (e.g. <code>127</code> = command not found).</p>
+                        <ol class="steps">
+                            <li>Review GOAL and edit if needed.</li>
+                            <li>Scroll COMMAND OUTPUT — note failed steps.</li>
+                            <li>Choose Model → <strong>Send to AI</strong>.</li>
+                            <li>Check Notebook for analysis result.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- UNIT 09 -->
+                <section id="unit09" class="page-section" data-title="Unit 09" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 16 · UNIT 09</span>
+                        <h2>Start Autonomous Diagnostic</h2>
+                        <div class="objective"><strong>Learning objective:</strong> Enter symptoms, set Max Steps, start the AI reasoning loop.</div>
+                        <figure>
+                            <img src="fill_in_auto_diagnostic.jpg" alt="Autonomous Diagnostic start dialog">
+                            <figcaption>fill_in_auto_diagnostic.jpg</figcaption>
+                        </figure>
+                        <ol class="steps">
+                            <li>Auto Test tab → <strong>Autonomous Diagnostic</strong> → <strong>Start</strong>.</li>
+                            <li>Enter specific symptoms (e.g. <code>find GPU issues on this DUT</code>).</li>
+                            <li>Set <strong>MAX STEPS</strong> (QA test: 5–10; production debug: 15–20).</li>
+                            <li>Click <strong>Start Diagnostic</strong>.</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- UNIT 10 -->
+                <section id="unit10" class="page-section" data-title="Unit 10" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 17 · UNIT 10</span>
+                        <h2>Diagnostic Execution (In Progress)</h2>
+                        <figure>
+                            <img src="start_autonomous_diagnostic.jpg" alt="Autonomous diagnostic steps in terminal">
+                            <figcaption>start_autonomous_diagnostic.jpg</figcaption>
+                        </figure>
+                        <p><strong>Observe:</strong></p>
+                        <ul>
+                            <li><strong>Step 0 — Platform Discovery</strong> — identifies OS/BMC environment</li>
+                            <li><strong>Step N Thought</strong> — why AI chose the next command</li>
+                            <li><strong>Executing</strong> — actual command + reasoning + output</li>
+                            <li>Manual input at bottom still available for intervention</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- UNIT 11 -->
+                <section id="unit11" class="page-section" data-title="Unit 11–12" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 18 · UNITS 11 &amp; 12</span>
+                        <h2>Diagnostic Result &amp; Context / Prompt</h2>
+                        <figure>
+                            <img src="audo_diag_result_modal.jpg" alt="Diagnostic result tab">
+                            <figcaption>audo_diag_result_modal.jpg — Result tab</figcaption>
+                        </figure>
+                        <ul>
+                            <li><strong>Result tab:</strong> Status summary, <strong>Root-Suspect Chain</strong>, <strong>Recommended Actions</strong> for manual QA follow-up, Download.</li>
+                        </ul>
+                        <figure>
+                            <img src="audo_diag_prompt_modal.jpg" alt="Context and prompt tab">
+                            <figcaption>audo_diag_prompt_modal.jpg — Context / Prompt tab</figcaption>
+                        </figure>
+                        <ul>
+                            <li><strong>Context/Prompt tab:</strong> SYSTEM PROMPT, USER PROMPT (symptoms), INPUT DATA — for TE/FA to verify LLM context.</li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- UNIT 13 -->
+                <section id="unit13" class="page-section" data-title="Unit 13" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 19 · UNIT 13</span>
+                        <h2>Diagnostic Flow</h2>
+                        <figure>
+                            <img src="audo_diag_flow_modal.jpg" alt="Diagnostic flow with pass fail steps">
+                            <figcaption>audo_diag_flow_modal.jpg</figcaption>
+                        </figure>
+                        <p>Review step-by-step <strong>exit codes</strong>: green <code>exit 0</code> = pass, red non-zero = fail. Summary shows Steps / Pass / Fail / Status (finished).</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 14-15 -->
+                <section id="unit14" class="page-section" data-title="Units 14–15" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 20 · UNITS 14 &amp; 15</span>
+                        <h2>File Operations — /fget &amp; /fput</h2>
+                        <figure>
+                            <img src="fget_download_file.jpg" alt="File download fget">
+                            <figcaption>fget_download_file.jpg</figcaption>
+                        </figure>
+                        <p><strong>Download:</strong> Run <code>/fget /root/tmp.txt</code> (comma-separated for multiple paths) → wait for progress ✓ → browser downloads file.</p>
+                        <figure>
+                            <img src="fput_choose_upload_path.jpg" alt="Upload path dialog">
+                            <figcaption>fput_choose_upload_path.jpg</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="fput_upload_file.jpg" alt="Upload complete">
+                            <figcaption>fput_upload_file.jpg</figcaption>
+                        </figure>
+                        <p><strong>Upload:</strong> <code>/fput</code> → choose local file → enter remote path → confirm → <code>ls</code> to verify.</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 16-18 -->
+                <section id="unit16" class="page-section" data-title="Units 16–18" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 21 · UNITS 16–18</span>
+                        <h2>File View &amp; Log Analysis</h2>
+                        <figure>
+                            <img src="fview_view_remote_file.jpg" alt="Remote file viewer">
+                            <figcaption>fview_view_remote_file.jpg — /fview</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="command_log_parser.jpg" alt="Log parser command">
+                            <figcaption>command_log_parser.jpg</figcaption>
+                        </figure>
+                        <h3>/log-parser — input modes</h3>
+                        <p><strong>/log-parser</strong> accepts a DUT path, an HTTP log URL, or no argument (interactive file chooser). After parsing, click <strong>Open Log Analysis</strong> to launch the agent UI.</p>
+                        <figure>
+                            <img src="log_parser_local_nv_log.jpg" alt="/log-parser with DUT local path">
+                            <figcaption>log_parser_local_nv_log.jpg — DUT path: <code>/log-parser /root/nvidia-bug-report.log.old.gz</code></figcaption>
+                        </figure>
+                        <p>Terminal shows download progress for the DUT file, then <strong>Open Log Analysis</strong> with <strong>Analyze</strong> / <strong>To Notebook</strong> under the block.</p>
+                        <figure>
+                            <img src="log_parser_http_url.jpg" alt="/log-parser with HTTP log URL">
+                            <figcaption>log_parser_http_url.jpg — HTTP URL: <code>/log-parser http://…/FAIL.log</code></figcaption>
+                        </figure>
+                        <p>Use a full <strong>HTTP/HTTPS URL</strong> when the log is already on a file server (e.g. EQPFS / MSFTTestLog). No file chooser step is required.</p>
+                        <p>Agent stages (terminal or standalone page): <code>download_log</code> → <code>parse_log</code> → <code>get_repair_sop</code> → <code>get_troubleshoot</code>.</p>
+                        <h3>Log Analysis Agent (standalone page)</h3>
+                        <figure>
+                            <img src="log_analysis_agent_page_http_url.jpg" alt="Log Analysis Agent with HTTP URL and agent steps">
+                            <figcaption>log_analysis_agent_page_http_url.jpg — URL in address bar (<code>?log_url=</code>) and AGENT STEPS</figcaption>
+                        </figure>
+                        <p><strong>Log Analysis Agent:</strong> Top nav <strong>Log Analysis</strong> (no DUT required). Paste <strong>LOG FILE URL</strong> (intranet log server), optional <strong>ADDITIONAL CONTEXT</strong>, then <strong>→ Analyze</strong>. The browser URL can include <code>?log_url=</code> for deep links. Results show <strong>AGENT STEPS</strong> (e.g. Log Summary table, Likely SOP sections) and status <em>Done — N tool call(s)</em>.</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 19-21 -->
+                <section id="unit19" class="page-section" data-title="Units 19–21" data-roles="user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGES 22–23 · UNITS 19–21</span>
+                        <h2>User (TE/FA) — Auto Test, Command List, Password</h2>
+                        <figure>
+                            <img src="add_auto_test_profile.jpg" alt="New AutoTest profile">
+                            <figcaption>add_auto_test_profile.jpg — Unit 19</figcaption>
+                        </figure>
+                        <p><strong>Auto Test profile:</strong> Up to <strong>10 commands</strong> per profile; each row = command + optional expected output (substring must appear in actual output).</p>
+                        <figure>
+                            <img src="command_list_manager.jpg" alt="Command list manager">
+                            <figcaption>command_list_manager.jpg — Unit 20</figcaption>
+                        </figure>
+                        <p><strong>Command List:</strong> Per-platform commands + descriptions; <strong>Import/Export CSV</strong>. Max 100 platform lists.</p>
+                        <figure>
+                            <img src="user change password.jpg" alt="Change password">
+                            <figcaption>user change password.jpg — Unit 21</figcaption>
+                        </figure>
+                        <p><strong>Password:</strong> ≥8 chars, upper + lower + digit; Account menu → Change Password.</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 22-24 -->
+                <section id="unit22" class="page-section" data-title="Units 22–24" data-roles="admin">
+                    <div class="card">
+                        <span class="page-badge">PAGES 24–25 · UNITS 22–24</span>
+                        <h2>Admin — Menu, DUT Profile, Jump Host</h2>
+                        <figure>
+                            <img src="admin config dropmemu.jpg" alt="Admin dropdown menu">
+                            <figcaption>admin config dropmemu.jpg — Unit 22</figcaption>
+                        </figure>
+                        <p>Menu: Command List, Audit Log, Account manage, Restricted Commands, LLM Config, Import/Export ZIP, Logout.</p>
+                        <figure>
+                            <img src="add_dut_profile.jpg" alt="Add DUT profile">
+                            <figcaption>add_dut_profile.jpg — Unit 23 direct SSH</figcaption>
+                        </figure>
+                        <figure>
+                            <img src="dut_profile_with_jmp_dev.jpg" alt="Jump host configuration">
+                            <figcaption>dut_profile_with_jmp_dev.jpg — Unit 24 Jump Host</figcaption>
+                        </figure>
+                        <p><strong>Jump Host:</strong> Fill bastion IP/credentials; main Host = internal DUT IP. Leave Jump blank for direct connection. Profiles are <strong>shared for all users</strong>.</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 25-27 -->
+                <section id="unit25" class="page-section" data-title="Units 25–27" data-roles="admin">
+                    <div class="card">
+                        <span class="page-badge">PAGES 26–27 · UNITS 25–27</span>
+                        <h2>LLM Config, Audit Log, Account Management</h2>
+                        <figure>
+                            <img src="llm configurations.jpg" alt="LLM configuration">
+                            <figcaption>llm configurations.jpg</figcaption>
+                        </figure>
+                        <p><strong>LLM:</strong> BASE URL (OpenAI-compatible), API KEY, MAX TOKENS / LONG MAX TOKENS → Save &amp; Apply.</p>
+                        <figure>
+                            <img src="audit_log_page.jpg" alt="Audit log">
+                            <figcaption>audit_log_page.jpg</figcaption>
+                        </figure>
+                        <p><strong>Audit Log:</strong> Filter by user/date → Search → Export CSV. Columns: TIME, USER, ROLE, PLATFORM, COMMAND, EXIT.</p>
+                        <figure>
+                            <img src="user_management.jpg" alt="User management">
+                            <figcaption>user_management.jpg</figcaption>
+                        </figure>
+                        <p><strong>Accounts:</strong> Toggle Guest Mode; Set PW / Disable / Delete; Create User with role User or Admin.</p>
+                    </div>
+                </section>
+
+                <!-- UNIT 28 -->
+                <section id="unit28" class="page-section" data-title="Unit 28" data-roles="admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 28 · UNIT 28</span>
+                        <h2>Restricted Commands Policy</h2>
+                        <figure>
+                            <img src="restricted commands policy.jpg" alt="Restricted commands policy">
+                            <figcaption>restricted commands policy.jpg</figcaption>
+                        </figure>
+                        <table>
+                            <tr><th>Policy</th><th>Behavior</th><th>Example</th></tr>
+                            <tr><td><code>deny</code></td><td>Blocked for all</td><td><code>rm</code>, <code>format</code></td></tr>
+                            <tr><td><code>warn_user</code></td><td>Confirmation required</td><td><code>reboot</code>, <code>flash</code></td></tr>
+                            <tr><td><code>allow_admin_silent</code></td><td>Admin only</td><td>Per policy</td></tr>
+                        </table>
+                        <p>Matching: <strong>case-insensitive prefix</strong> (<code>rm</code> matches <code>rm -rf</code>).</p>
+                    </div>
+                </section>
+
+                <!-- E2E -->
+                <section id="e2e" class="page-section" data-title="E2E Scenarios" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 29</span>
+                        <h2>End-to-End Testing Scenarios</h2>
+                        <h3>Scenario A — Daily QA Quick Check (~15 min)</h3>
+                        <ol>
+                            <li>Guest login → connect CT DUT (Unit 02)</li>
+                            <li>Commands → run GPU/network check (Unit 03)</li>
+                            <li>To Notebook (Unit 05)</li>
+                            <li>Auto Test Run "Check BMC FW" (Unit 07)</li>
+                            <li>Send to AI → verify Notebook (Unit 08)</li>
+                            <li>Disconnect</li>
+                        </ol>
+                        <p><strong>Pass:</strong> ≥2 Notebook items; no Admin intervention.</p>
+                        <h3>Scenario B — GPU Autonomous Diagnostic (~30 min)</h3>
+                        <ol>
+                            <li>Connect BMC or CT per symptom</li>
+                            <li>Start Auto Diag — symptom + Max Steps 10 (Units 09–10)</li>
+                            <li>Review Result + Flow; record first fail step (Units 11–13)</li>
+                            <li>Execute one Recommended Action manually</li>
+                            <li>Synthesize SELECTION + AUTOTEST (Unit 06)</li>
+                        </ol>
+                        <h3>Scenario C — TE Build Test Package (~45 min, User)</h3>
+                        <ol>
+                            <li>Import Command List CSV (Unit 20)</li>
+                            <li>Create Auto Test profile with expected outputs (Unit 19)</li>
+                            <li>Verify Picker + Run + Send to AI</li>
+                        </ol>
+                    </div>
+                </section>
+
+                <!-- MATRIX & FAQ -->
+                <section id="matrix" class="page-section" data-title="Test Matrix & FAQ" data-roles="op,user,admin">
+                    <div class="card">
+                        <span class="page-badge">PAGE 30</span>
+                        <h2>QA Test Matrix (Appendix B)</h2>
+                        <table>
+                            <tr><th>ID</th><th>Module</th><th>Priority</th><th>Summary</th></tr>
+                            <tr><td>TC-01-01–03</td><td>Main screen</td><td>P0</td><td>Load, Guest, buttons</td></tr>
+                            <tr><td>TC-02-01–04</td><td>DUT</td><td>P0</td><td>Connect, disconnect, permissions</td></tr>
+                            <tr><td>TC-03-01–04</td><td>Command Picker</td><td>P0</td><td>Open, search, execute</td></tr>
+                            <tr><td>TC-05-01–03</td><td>Analyze/Notebook</td><td>P0</td><td>Save, AI, persistence</td></tr>
+                            <tr><td>TC-07-01–03</td><td>Auto Test</td><td>P0</td><td>Run, log, OP restrictions</td></tr>
+                            <tr><td>TC-08-01–03</td><td>Send to AI</td><td>P0</td><td>Preview, cancel, analysis</td></tr>
+                            <tr><td>TC-09-01–02</td><td>Auto Diag start</td><td>P0</td><td>Validation, launch</td></tr>
+                            <tr><td>TC-11-01–02</td><td>Result</td><td>P0</td><td>Consistency, download</td></tr>
+                            <tr><td>TC-19-01–02</td><td>Auto Test config</td><td>P1</td><td>User save, OP deny</td></tr>
+                            <tr><td>TC-28-Policy</td><td>Restricted cmds</td><td>P1</td><td>deny, warn</td></tr>
+                        </table>
+                    </div>
+                    <div class="card">
+                        <h2>FAQ (Appendix C)</h2>
+                        <div class="accordion-item">
+                            <button type="button" class="accordion-head">Guest Notebook disappeared?</button>
+                            <div class="accordion-body">Data is in LocalStorage. Clearing browser data removes it. Use a User account for server-side persistence.</div>
+                        </div>
+                        <div class="accordion-item">
+                            <button type="button" class="accordion-head">Command Picker is empty?</button>
+                            <div class="accordion-body">Platform mismatch or no Command List. Verify Profile platform matches hardware; ask User/Admin to configure commands.</div>
+                        </div>
+                        <div class="accordion-item">
+                            <button type="button" class="accordion-head">Auto Test AI reports failure?</button>
+                            <div class="accordion-body">Check expected output is a substring of actual output; non-zero exit codes are included in analysis.</div>
+                        </div>
+                        <div class="accordion-item">
+                            <button type="button" class="accordion-head">Jump host connection fails?</button>
+                            <div class="accordion-body">Verify jump credentials with PuTTY first. Main Host must be internal DUT IP, not the bastion IP.</div>
+                        </div>
+                        <div class="accordion-item">
+                            <button type="button" class="accordion-head">Analyze has no response?</button>
+                            <div class="accordion-body">Admin should verify LLM Base URL and API key. Output may exceed token limits — try shorter output or To Notebook first.</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="footer">
+                    Expert Twin — Interactive Manual v2.0<br>
+                    Place all .jpg screenshots in the same folder as this HTML file.
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        (function () {
+            const sections = document.querySelectorAll('.page-section');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const topbarTitle = document.getElementById('topbarTitle');
+            const rolePills = document.getElementById('rolePills');
+            const navSearch = document.getElementById('navSearch');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+            const menuToggle = document.getElementById('menuToggle');
+            const tocGrid = document.getElementById('tocGrid');
+
+            const roleLabels = {
+                op: { cls: 'pill-op', text: 'OP' },
+                user: { cls: 'pill-user', text: 'User' },
+                admin: { cls: 'pill-admin', text: 'Admin' }
+            };
+
+            function showPage(id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                sections.forEach(s => s.classList.remove('active'));
+                el.classList.add('active');
+                navLinks.forEach(a => {
+                    a.classList.toggle('active', a.dataset.page === id);
+                });
+                topbarTitle.textContent = el.dataset.title || id;
+                rolePills.innerHTML = '';
+                const roles = (el.dataset.roles || 'op,user,admin').split(',');
+                roles.forEach(r => {
+                    const info = roleLabels[r.trim()];
+                    if (info) {
+                        const span = document.createElement('span');
+                        span.className = 'pill ' + info.cls;
+                        span.textContent = info.text;
+                        rolePills.appendChild(span);
+                    }
+                });
+                closeMobileMenu();
+                history.replaceState(null, '', '#' + id);
+            }
+
+            function closeMobileMenu() {
+                sidebar.classList.remove('open');
+                overlay.classList.remove('show');
+            }
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', e => {
+                    e.preventDefault();
+                    showPage(link.dataset.page);
+                });
+            });
+
+            menuToggle.addEventListener('click', () => {
+                sidebar.classList.toggle('open');
+                overlay.classList.toggle('show');
+            });
+            overlay.addEventListener('click', closeMobileMenu);
+
+            navSearch.addEventListener('input', () => {
+                const q = navSearch.value.toLowerCase().trim();
+                navLinks.forEach(a => {
+                    const text = a.textContent.toLowerCase();
+                    a.classList.toggle('hidden', q.length > 0 && !text.includes(q));
+                });
+            });
+
+            document.querySelectorAll('.accordion-head').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.parentElement.classList.toggle('open');
+                });
+            });
+
+            navLinks.forEach(a => {
+                if (a.dataset.page && a.dataset.page !== 'cover' && a.dataset.page !== 'toc') {
+                    const card = document.createElement('a');
+                    card.href = '#' + a.dataset.page;
+                    card.className = 'toc-card';
+                    card.innerHTML = '<strong>' + a.textContent.trim() + '</strong><span>Jump to section</span>';
+                    card.addEventListener('click', e => {
+                        e.preventDefault();
+                        showPage(a.dataset.page);
+                    });
+                    tocGrid.appendChild(card);
+                }
+            });
+
+            const hash = location.hash.slice(1);
+            if (hash && document.getElementById(hash)) {
+                showPage(hash);
+            } else {
+                showPage('cover');
+            }
+
+            window.addEventListener('hashchange', () => {
+                const h = location.hash.slice(1);
+                if (h && document.getElementById(h)) showPage(h);
+            });
+        })();
+    </script>
+</body>
+</html>
